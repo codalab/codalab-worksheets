@@ -6,7 +6,7 @@ python3 codalab_service.py start --services default no-worker --version ${VERSIO
 
 # Install initial dependencies
 go install sigs.k8s.io/kind@v0.12.0
-go install github.com/cloudflare/cfssl/cmd/...@latest
+go install github.com/cloudflare/cfssl/cmd/...@v1.6.3
 kind version # kind should be installed
 cfssl version # cfssl should be installed
 
