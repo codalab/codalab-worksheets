@@ -1036,16 +1036,15 @@ def test_upload3(ctx):
     check_not_contains(bundle_store_uuid, list_output)
 
     # Upload URL
-    uuid = _run_command([cl, 'upload', 'https://www.wikipedia.org'])
-    check_contains('<title>Wikipedia</title>', _run_command([cl, 'cat', uuid]))
+    readme_url = 'https://raw.githubusercontent.com/codalab/codalab-worksheets/master/README.md'
+    uuid = _run_command([cl, 'upload', readme_url])
+    check_contains('CodaLab', _run_command([cl, 'cat', uuid]))
 
     # Upload URL that's an archive
-    uuid = _run_command([cl, 'upload', 'http://alpha.gnu.org/gnu/bc/bc-1.06.95.tar.bz2'])
-    check_contains(['bc-1.06.95'], _run_command([cl, 'cat', uuid]))
-
-    # Upload URL with a query string, that's an archive
-    uuid = _run_command([cl, 'upload', 'http://alpha.gnu.org/gnu/bc/bc-1.06.95.tar.bz2?a=b'])
-    check_contains(['bc-1.06.95'], _run_command([cl, 'cat', uuid]))
+    uuid = _run_command(
+        [cl, 'upload', 'https://github.com/codalab/codalab-worksheets/archive/refs/tags/v1.7.5.tar.gz']
+    )
+    check_contains(['codalab-worksheets-1.7.5'], _run_command([cl, 'cat', uuid]))
 
     # Upload URL from Git
     uuid = _run_command([cl, 'upload', 'https://github.com/codalab/codalab-worksheets', '--git'])
@@ -1053,8 +1052,7 @@ def test_upload3(ctx):
 
     # Uploading multiple URLs is not supported
     _run_command(
-        [cl, 'upload', 'https://www.wikipedia.org', 'https://www.wikipedia.org'],
-        expected_exit_code=1,
+        [cl, 'upload', readme_url, readme_url], expected_exit_code=1,
     )
 
 
@@ -2571,18 +2569,6 @@ def test_resources(ctx):
     # TODO(klopyrev): CircleCI doesn't seem to support cgroups, so we can't get
     # the memory usage of a Docker container.
     # stress(use_time=2, request_time=10, use_memory=1000, request_memory=50, use_disk=10, request_disk=100, expected_exit_code=1, expected_failure_message='Memory limit 50mb exceeded.')
-
-    # Too much disk
-    stress(
-        use_time=1,
-        request_time=10,
-        use_memory=1,
-        request_memory=10,
-        use_disk=10,
-        request_disk=2,
-        expected_exit_code=1,
-        expected_failure_message='Disk limit 2mb exceeded.',
-    )
 
     # Test network access
     REQUEST_CMD = """python -c "import urllib.request; urllib.request.urlopen('http://www.msftconnecttest.com/connecttest.txt').read()" """

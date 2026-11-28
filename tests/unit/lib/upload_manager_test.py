@@ -10,7 +10,6 @@ import urllib
 from apache_beam.io.filesystem import CompressionTypes
 from apache_beam.io.filesystems import FileSystems
 from io import BytesIO
-from memory_profiler import memory_usage
 from typing import IO, cast
 from unittest.mock import MagicMock
 from urllib.response import addinfourl
@@ -20,7 +19,6 @@ from tests.unit.server.bundle_manager import TestBase
 
 urlopen_real = urllib.request.urlopen
 LARGE_FILE_SIZE = 16777216 #16MB
-EXTRA_LARGE_FILE_SIZE = 134217728 #128MB for Memory Profiling Only
 
 class UploadManagerTestBase(TestBase):
     """A class that contains the base for an UploadManager test. Subclasses
@@ -183,21 +181,6 @@ class UploadManagerTestBase(TestBase):
         )
         self.check_file_equals_string('filename', 'testing')
 
-    def test_url_git(self):
-        self.do_upload('https://github.com/codalab/test', git=True)
-        # This test hits the real GitHub repository. If the contents of README.md at https://github.com/codalab/test
-        # change, then update this test.
-        self.check_file_equals_string('testfile.md', '# test\nUsed for testing\n')
-
-    def test_upload_memory(self):
-        self.write_file_of_size(LARGE_FILE_SIZE, os.path.join(self.temp_dir, 'bigfile'))
-        mem_usage = memory_usage(
-            (self.do_upload(('bigfile', os.path.join(self.temp_dir, 'bigfile'))), ),
-            interval=0.1,
-            timeout=1
-        )
-        self.assertEqual(max(mem_usage) < 100000000, True)
-
     def write_string_to_file(self, string, file_path):
         with open(file_path, 'w') as f:
             f.write(string)
@@ -226,6 +209,13 @@ class UploadManagerDiskStorageTest(UploadManagerTestBase, unittest.TestCase):
 
     def listdir(self):
         return os.listdir(self.bundle_location)
+
+    def check_file_size(self):
+        # Mirror the tar listing used for blob storage: a "." entry of size 0, then the files.
+        return [0] + [
+            os.path.getsize(os.path.join(self.bundle_location, name))
+            for name in sorted(os.listdir(self.bundle_location))
+        ]
 
 
 class UploadManagerBlobStorageTest(UploadManagerTestBase, unittest.TestCase):

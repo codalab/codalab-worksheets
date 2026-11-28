@@ -27,7 +27,6 @@ fusepy==2.0.4
 pygments>=2.12,<2.13
 click==8.0.2
 python-dateutil==2.8.1
-diffimg==0.2.3
 selenium==3.141.0
 requests==2.25.0
 azure-storage-blob==12.4.0
