@@ -15,7 +15,7 @@ on:
 jobs:
   build_default:
     name: Build and push default worker images
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         service: [default-cpu, default-gpu]
