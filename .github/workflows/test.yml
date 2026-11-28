@@ -179,9 +179,9 @@ jobs:
           kubectl cluster-info dump --output-directory /tmp/logs
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.runtime }}-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.runtime }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_on_worker_restart:
@@ -228,9 +228,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_sharedfs:
@@ -278,9 +278,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-sharedfs-${{ matrix.test }}
+          name: logs-${{ github.job }}-sharedfs-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_protected_mode:
@@ -332,9 +332,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-protectedmode-${{ matrix.test }}
+          name: logs-${{ github.job }}-protectedmode-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_default_bundle_store:
@@ -381,9 +381,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_default_bundle_store_azure:
@@ -435,9 +435,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_preemptible_worker:
@@ -490,9 +490,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_azure_blob:
@@ -552,9 +552,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-azblob-${{ matrix.test }}
+          name: logs-${{ github.job }}-azblob-${{ matrix.test }}
           path: /tmp/logs
 
   test_ui:
@@ -595,10 +595,10 @@ jobs:
           TEST: ${{ matrix.test }}
           VERSION: ${{ github.head_ref || 'master' }}
       - name: Upload screenshots on failure
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: screenshots-test-${{ matrix.test }}
+          name: screenshots-${{ github.job }}-${{ matrix.test }}
           path: tests/ui
       - name: Save logs
         if: (failure() || cancelled())
@@ -607,9 +607,9 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   ci:
