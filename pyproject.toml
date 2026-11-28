@@ -1,5 +1,11 @@
 # Configuration file for using Black for Codalab
 
+[build-system]
+# setuptools>=80 `develop` shells out to pip (and 82 removed pkg_resources),
+# which breaks `pip install -e .` in an isolated build env.
+requires = ["setuptools>=40.8.0,<80", "wheel"]
+build-backend = "setuptools.build_meta:__legacy__"
+
 [tool.black]
 line-length = 100
 skip-string-normalization = true

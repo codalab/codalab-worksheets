@@ -42,12 +42,12 @@ COPY requirements.txt requirements.txt
 COPY requirements.docs.txt requirements.docs.txt
 COPY requirements.dev.txt requirements.dev.txt
 COPY requirements-server.txt requirements-server.txt
-RUN python3 -m pip install setuptools --upgrade
+RUN python3 -m pip install "setuptools<80" --upgrade
 RUN python3 -m pip install --no-cache-dir -r requirements-server.txt
 
 # Install code
 COPY setup.py setup.py
-RUN python3 -m pip install --no-cache-dir -e .
+RUN python3 -m pip install --no-cache-dir --no-build-isolation -e .
 COPY alembic alembic
 COPY alembic.ini alembic.ini
 COPY codalab codalab

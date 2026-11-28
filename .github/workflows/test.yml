@@ -7,7 +7,7 @@ on:
 jobs:
   format:
     name: Format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -37,7 +37,7 @@ jobs:
     strategy:
       matrix:
         python-version: [3.9]
-        os: [ubuntu-20.04, macos-13]
+        os: [ubuntu-22.04, macos-14]
     steps:
       - uses: actions/checkout@v3
       - name: Set up Python ${{ matrix.python-version }}
@@ -56,7 +56,7 @@ jobs:
   
   test_frontend:
     name: Test Frontend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -71,7 +71,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         service: [rest-server, worker, frontend]
@@ -98,7 +98,7 @@ jobs:
 
   test_backend:
     name: Test backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -179,14 +179,14 @@ jobs:
           kubectl cluster-info dump --output-directory /tmp/logs
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.runtime }}-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.runtime }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_on_worker_restart:
     name: Test backend - on worker restart
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -228,14 +228,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_sharedfs:
     name: Test backend - shared FS
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -278,14 +278,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-sharedfs-${{ matrix.test }}
+          name: logs-${{ github.job }}-sharedfs-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_protected_mode:
     name: Test backend - protected mode
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -332,14 +332,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-protectedmode-${{ matrix.test }}
+          name: logs-${{ github.job }}-protectedmode-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_default_bundle_store:
     name: Test backend - default bundle store
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -381,14 +381,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_default_bundle_store_azure:
     name: Test backend - use azure as default bundle store 
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -435,14 +435,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_preemptible_worker:
     name: Test backend - preemptible workers
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -490,14 +490,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   test_backend_azure_blob:
     name: Test backend with Azure Blob Storage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -552,14 +552,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-azblob-${{ matrix.test }}
+          name: logs-${{ github.job }}-azblob-${{ matrix.test }}
           path: /tmp/logs
 
   test_ui:
     name: End-to-end UI Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [build]
     strategy:
       matrix:
@@ -595,10 +595,10 @@ jobs:
           TEST: ${{ matrix.test }}
           VERSION: ${{ github.head_ref || 'master' }}
       - name: Upload screenshots on failure
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: screenshots-test-${{ matrix.test }}
+          name: screenshots-${{ github.job }}-${{ matrix.test }}
           path: tests/ui
       - name: Save logs
         if: (failure() || cancelled())
@@ -607,14 +607,14 @@ jobs:
           for c in $(docker ps -a --format="{{.Names}}"); do docker logs $c > /tmp/logs/$c.log 2> /tmp/logs/$c.err.log; done
       - name: Upload logs
         if: (failure() || cancelled())
-        uses: actions/upload-artifact@v1
+        uses: actions/upload-artifact@v4
         with:
-          name: logs-test-${{ matrix.test }}
+          name: logs-${{ github.job }}-${{ matrix.test }}
           path: /tmp/logs
 
   ci:
     name: All CI tasks complete
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     needs: [format, install, test_frontend, build, test_backend, test_backend_on_worker_restart, test_backend_sharedfs, test_backend_protected_mode, test_ui]
     steps:
       - uses: actions/checkout@v3

@@ -21,6 +21,7 @@ from __future__ import print_function
 import argparse
 import errno
 import os
+import shutil
 import socket
 import subprocess
 import yaml
@@ -856,9 +857,16 @@ class CodalabServiceManager(object):
         print('')
         return success
 
+    @staticmethod
+    def _compose_binary():
+        """Use the legacy `docker-compose` if installed, else the `docker compose` plugin.
+        `--compatibility` keeps the v1 container names (e.g. codalab_rest-server_1) that tests rely on."""
+        return 'docker-compose' if shutil.which('docker-compose') else 'docker compose --compatibility'
+
     def _run_compose_cmd(self, cmd):
         compose_files_str = ' '.join('-f ' + f for f in self.compose_files)
-        command_string = 'docker-compose -p %s --project-directory %s %s %s' % (
+        command_string = '%s -p %s --project-directory %s %s %s' % (
+            self._compose_binary(),
             self.args.instance_name,
             self.compose_cwd,
             compose_files_str,
