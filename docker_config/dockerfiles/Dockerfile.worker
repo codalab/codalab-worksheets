@@ -43,7 +43,7 @@ RUN python3 -m pip install --user --upgrade pip==20.3.4; \
 
 # Install code
 COPY setup.py setup.py
-RUN python3 -m pip install --no-cache-dir -e .
+RUN python3 -m pip install --no-cache-dir --no-build-isolation -e .
 COPY codalab/lib codalab/lib
 COPY codalab/worker codalab/worker
 COPY codalab/common.py codalab/common.py
