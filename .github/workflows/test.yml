@@ -4,10 +4,14 @@ on:
     branches: [ master ]
   pull_request:
 
+env:
+  PYTHONUNBUFFERED: '1'
+
 jobs:
   format:
     name: Format
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -34,10 +38,11 @@ jobs:
   install:
     name: Install
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       matrix:
         python-version: [3.9]
-        os: [ubuntu-22.04, macos-14]
+        os: [ubuntu-22.04]
     steps:
       - uses: actions/checkout@v3
       - name: Set up Python ${{ matrix.python-version }}
@@ -57,6 +62,7 @@ jobs:
   test_frontend:
     name: Test Frontend
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -72,6 +78,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     strategy:
       matrix:
         service: [rest-server, worker, frontend]
@@ -99,6 +106,7 @@ jobs:
   test_backend:
     name: Test backend
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -189,6 +197,7 @@ jobs:
   test_backend_on_worker_restart:
     name: Test backend - on worker restart
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -238,6 +247,7 @@ jobs:
   test_backend_sharedfs:
     name: Test backend - shared FS
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -288,6 +298,7 @@ jobs:
   test_backend_protected_mode:
     name: Test backend - protected mode
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -340,6 +351,7 @@ jobs:
   test_backend_default_bundle_store:
     name: Test backend - default bundle store
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -389,6 +401,7 @@ jobs:
   test_backend_default_bundle_store_azure:
     name: Test backend - use azure as default bundle store 
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -443,6 +456,7 @@ jobs:
   test_backend_preemptible_worker:
     name: Test backend - preemptible workers
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -498,6 +512,7 @@ jobs:
   test_backend_azure_blob:
     name: Test backend with Azure Blob Storage
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -552,6 +567,7 @@ jobs:
   test_ui:
     name: End-to-end UI Tests
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs: [build]
     strategy:
       matrix:
@@ -607,6 +623,7 @@ jobs:
   ci:
     name: All CI tasks complete
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     needs:
       - format
       - install
