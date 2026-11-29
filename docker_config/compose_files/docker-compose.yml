@@ -122,6 +122,14 @@ services:
     command: cl-server
     <<: *codalab-base
     <<: *codalab-server
+    restart: unless-stopped
+    # Cap memory so that a runaway rest-server worker is killed (and respawned by gunicorn) instead of
+    # taking the whole host, including mysql, down with the kernel OOM killer.
+    # Applied via `docker-compose --compatibility` (see codalab_service.py).
+    deploy:
+      resources:
+        limits:
+          memory: 8G
     depends_on:
       - mysql
       - ws-server
@@ -141,6 +149,7 @@ services:
       - rest-server
     expose:
       - ${CODALAB_WS_PORT}
+    restart: unless-stopped
 
   bundle-manager:
     image: codalab/server:${CODALAB_VERSION}
@@ -153,6 +162,7 @@ services:
       - mysql
     networks:
       - rest-server
+    restart: unless-stopped
 
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.14.2
@@ -358,6 +368,7 @@ services:
       - rest-server
     networks:
       - rest-server
+    restart: unless-stopped
 
   nginx:
     image: nginx:1.12.0
@@ -374,6 +385,7 @@ services:
       - ./files/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
       - rest-server
+    restart: unless-stopped
 
   mysql:
     # https://hub.docker.com/_/mysql
@@ -388,6 +400,7 @@ services:
       - ${CODALAB_MYSQL_MOUNT}:/var/lib/mysql
     networks:
       - rest-server
+    restart: unless-stopped
 
   worker:
     image: codalab/worker:${CODALAB_VERSION}

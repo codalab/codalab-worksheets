@@ -5,7 +5,9 @@ import os
 import sys
 import textwrap
 import traceback
+import ctypes
 import logging
+import time
 
 import bottle
 import sentry_sdk
@@ -229,6 +231,28 @@ def dummy_xmlrpc_app():
     return app
 
 
+# glibc keeps memory that Python has freed in per-thread malloc arenas instead of returning it to the OS.
+# With many threads serving large blob reads / gzip streams, the REST server's RSS grows by many GB even
+# though there is no leak of live objects. Periodically asking malloc to trim its arenas releases it.
+MALLOC_TRIM_INTERVAL_SECONDS = 30
+_last_malloc_trim = 0.0
+
+
+def release_free_memory(now=None):
+    """Returns freed heap memory to the OS (glibc only; a no-op elsewhere). Rate limited to once per
+    MALLOC_TRIM_INTERVAL_SECONDS per process. Returns True if a trim was performed."""
+    global _last_malloc_trim
+    now = time.monotonic() if now is None else now
+    if now - _last_malloc_trim < MALLOC_TRIM_INTERVAL_SECONDS:
+        return False
+    _last_malloc_trim = now
+    try:
+        ctypes.CDLL('libc.so.6').malloc_trim(0)
+    except (OSError, AttributeError):
+        return False
+    return True
+
+
 def create_rest_app(manager=CodaLabManager()):
     """Creates and returns a rest app."""
     install(SaveEnvironmentPlugin(manager))
@@ -253,6 +277,7 @@ def create_rest_app(manager=CodaLabManager()):
 
     root_app = Bottle()
     root_app.mount('/rest', default_app())
+    root_app.add_hook('after_request', release_free_memory)
 
     # Look for templates in codalab-worksheets/views
     bottle.TEMPLATE_PATH = [
@@ -276,6 +301,7 @@ def run_rest_server(manager, debug, num_processes, num_threads):
     # We use gunicorn to create a server with multiple processes, since in
     # Python a single process uses at most 1 CPU due to the Global Interpreter
     # Lock.
+    max_requests = int(os.environ.get('CODALAB_REST_MAX_REQUESTS', 20000))
     sys.argv = sys.argv[:1]  # Small hack to work around a Gunicorn arg parsing
     # bug. None of the arguments to cl should go to
     # Gunicorn.
@@ -290,4 +316,8 @@ def run_rest_server(manager, debug, num_processes, num_threads):
         threads=num_threads,
         worker_tmp_dir='/tmp',  # don't use globally set tempdir
         timeout=5 * 60,
+        # Recycle each worker after this many requests (with jitter so that workers don't all restart at
+        # once) to bound memory growth. Set CODALAB_REST_MAX_REQUESTS=0 to disable.
+        max_requests=max_requests,
+        max_requests_jitter=max_requests // 10,
     )

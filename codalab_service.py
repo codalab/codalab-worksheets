@@ -860,8 +860,9 @@ class CodalabServiceManager(object):
     @staticmethod
     def _compose_binary():
         """Use the legacy `docker-compose` if installed, else the `docker compose` plugin.
-        `--compatibility` keeps the v1 container names (e.g. codalab_rest-server_1) that tests rely on."""
-        return 'docker-compose' if shutil.which('docker-compose') else 'docker compose --compatibility'
+        `--compatibility` keeps the v1 container names (e.g. codalab_rest-server_1) that tests rely on,
+        and applies the `deploy.resources.limits` in the compose file (e.g. the rest-server memory cap)."""
+        return 'docker-compose --compatibility' if shutil.which('docker-compose') else 'docker compose --compatibility'
 
     def _run_compose_cmd(self, cmd):
         compose_files_str = ' '.join('-f ' + f for f in self.compose_files)
