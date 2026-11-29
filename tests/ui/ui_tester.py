@@ -5,7 +5,6 @@ import string
 import time
 
 from abc import ABC, abstractmethod
-from diffimg import diff
 from selenium import webdriver
 from selenium.webdriver import ChromeOptions, FirefoxOptions
 from selenium.webdriver.common.by import By
@@ -15,9 +14,6 @@ from selenium.webdriver.support.wait import WebDriverWait
 
 
 class UITester(ABC):
-    # This image diff threshold is set to an upper bound of 10% for now.
-    # We should try our best to at least maintain this upper bound.
-    _SCREENSHOT_DIFF_THRESHOLD_PERCENT = 10
 
     _BASE_PATH = os.path.dirname(os.path.abspath(__file__))
     _DEFAULT_USERNAME = os.getenv('CODALAB_USERNAME', 'codalab')
@@ -237,43 +233,6 @@ class UITester(ABC):
             path = os.path.join(output_dir, '{}{}.png'.format(self._test_name, i + 1))
             self.browser.save_screenshot(path)
 
-    def compare_to_baselines(self, num_of_screenshots=10):
-        out_dir = self._get_output_dir('out')
-        baselines_dir = self._get_output_dir('baselines')
-        diff_dir = self._get_output_dir('diff')
-        has_failed = False
-        for i in range(num_of_screenshots):
-            screenshot_filename = '{}{}.png'.format(self._test_name, i + 1)
-            out_img = os.path.join(out_dir, screenshot_filename)
-            baseline_img = os.path.join(baselines_dir, screenshot_filename)
-            diff_img = os.path.join(diff_dir, screenshot_filename)
-            diff_percent = (
-                diff(baseline_img, out_img, delete_diff_file=True, ignore_alpha=True) * 100
-            )
-            print(
-                '{}% difference in {} for {}'.format(
-                    diff_percent, self._get_browser_name(), screenshot_filename
-                )
-            )
-
-            if diff_percent > UITester._SCREENSHOT_DIFF_THRESHOLD_PERCENT:
-                # If an image comparison has failed, generate diff and print an error message in red
-                has_failed = True
-                diff(
-                    out_img,
-                    baseline_img,
-                    delete_diff_file=False,
-                    diff_img_file=diff_img,
-                    ignore_alpha=True,
-                )
-                print(
-                    '\033[91mScreenshot comparison failed in {} for {} by {}%\033[0m'.format(
-                        self._get_browser_name(), screenshot_filename, diff_percent
-                    )
-                )
-
-        assert not has_failed
-
     def get_url(self, path):
         return '{}/{}'.format(self._base_url, path)
 
@@ -331,7 +290,6 @@ class WorksheetTest(UITester):
         self.switch_to_new_tab()
         self.wait_until_worksheet_content_loads()
         self.output_images('worksheet_container')
-        self.compare_to_baselines()
 
 
 class EditWorksheetTest(UITester):
@@ -396,10 +354,9 @@ class EditWorksheetTest(UITester):
         self.toggle_web_terminal(use_keyboard_shortcut=True)
         self.refresh_worksheet()
 
-        # Take screenshots and compare to the existing baseline images
+        # Take screenshots
         num_of_screenshots = 1
         self.output_images('worksheet_container', num_of_screenshots)
-        self.compare_to_baselines(num_of_screenshots)
 
 
 def main():

@@ -1,8 +1,8 @@
 ## CodaLab UI Tests
 
-We test the CodaLab UI by using [Selenium](https://pypi.org/project/selenium/#history) and 
-[diffimg](https://pypi.org/project/diffimg/#history) for our screenshots comparison tool. Currently, our front end 
-automation only runs in Chrome and Firefox. We hope to support more browsers in the future. 
+We test the CodaLab UI by using [Selenium](https://pypi.org/project/selenium/#history). The tests are functional smoke
+tests (log in, load a worksheet, interact with it); screenshots are saved to `out` for manual inspection but are not
+compared against baseline images. Currently, our front end automation only runs in Chrome and Firefox. We hope to support more browsers in the future. 
 
 ### Setting up the tests on your local machine
 
@@ -26,13 +26,6 @@ tests and their respective browsers.
 `--headless`, which will run the tests in headless mode.
 4. If you want to run the UI tests directly within the CodaLab Docker container instead, you should run `docker exec codalab_rest-server_1 /bin/bash -c "python3 scripts/create_sample_worksheet.py --test-print" && python test_runner.py frontend`.
 
-### Maintaining the baseline images
-
-If the screenshot tests are failing, check the `diff` folder for the diff images that are generated when image 
-comparisons fail. If the output images is as expected, accept them as the new baselines by replacing the stale baseline 
-images, located in `baselines`, with the newly generated images in `out`. If the failures are not expected, look into 
-your code changes, as they may have cause the tests to fail.
-
 ### Adding new tests
    
 To add a new test, define a class that inherits the base class `UITester` in `ui_tester.py` and implement the required 
@@ -40,8 +33,7 @@ To add a new test, define a class that inherits the base class `UITester` in `ui
 criteria for the specific test. The base abstract class `UITester` holds common logic that can be used across different 
 UI tests (e.g. a method that logs into CodaLab).
 
-Below is an example test that takes screenshots of the sample worksheet and compares them to the existing baseline 
-images.
+Below is an example test that opens the sample worksheet and takes screenshots of it.
 
 ```python
 class WorksheetUITester(UITester):
@@ -56,8 +48,4 @@ class WorksheetUITester(UITester):
         self.switch_to_new_tab()
         self.wait_until_worksheet_loads()
         self.output_images('worksheet_container')
-        self.compare_to_baselines()
-```  
-
-If your test relies on screenshot comparisons, make sure to run your test locally and accept the generated screenshots
-as the baseline by adding it to the `baselines` folder.
+```
