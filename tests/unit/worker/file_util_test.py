@@ -430,6 +430,18 @@ class TarArchiveTest(ArchiveTestBase, unittest.TestCase):
         self.assertIn('__MACOSX', output_dir_entries)
         self.assertTrue(os.path.exists(os.path.join(output_dir, 'dir', '__MACOSX')))
 
+    def test_reject_member_in_sibling_directory(self):
+        temp_dir = tempfile.mkdtemp()
+        self.addCleanup(lambda: remove_path(temp_dir))
+        archive = BytesIO()
+        with tarfile.open(fileobj=archive, mode='w') as tar:
+            tar.addfile(tarfile.TarInfo('../output_sibling/file.txt'))
+        archive.seek(0)
+
+        with self.assertRaises(tarfile.TarError):
+            un_tar_directory(archive, os.path.join(temp_dir, 'output'))
+        self.assertFalse(os.path.exists(os.path.join(temp_dir, 'output_sibling')))
+
 
 class ZipArchiveTest(ArchiveTestBase, unittest.TestCase):
     """Archive test for zip methods."""
