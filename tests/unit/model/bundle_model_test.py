@@ -1,7 +1,8 @@
 import unittest
 from tests.unit.server.bundle_manager import TestBase
 from codalab.worker.bundle_state import State
-from codalab.model.bundle_model import is_academic_email
+from codalab.common import UsageError
+from codalab.model.bundle_model import MAX_SEARCH_JOINS, is_academic_email
 
 
 class BundleModelTest(TestBase, unittest.TestCase):
@@ -111,3 +112,19 @@ class MockBundle(object):
         result = dict(self._fields)
         result['metadata'] = metadata_to_dicts(result['uuid'], result['metadata'])
         return result
+
+    def test_search_with_many_keywords_is_rejected(self):
+        """Each keyword adds a self-join of bundle_metadata, so searches with too many are refused."""
+        model = self.bundle_manager._model
+        ok = ['k%d' % i for i in range(MAX_SEARCH_JOINS)]
+        model.search_bundles(None, ok)  # does not raise
+        with self.assertRaises(UsageError):
+            model.search_bundles(None, ok + ['one-too-many'])
+
+    def test_search_ignores_empty_keywords(self):
+        model = self.bundle_manager._model
+        keywords = ['', '  '] + ['k%d' % i for i in range(MAX_SEARCH_JOINS)]
+        model.search_bundles(None, keywords)  # empty keywords don't count towards the limit
+
+    def test_kill_long_running_queries_is_noop_without_mysql(self):
+        self.assertEqual([], self.bundle_manager._model.kill_long_running_queries(300))

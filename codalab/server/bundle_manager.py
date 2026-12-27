@@ -89,13 +89,25 @@ class BundleManager(object):
 
         logging.basicConfig(format='%(asctime)s %(message)s', level=logging.INFO)
 
+    # Cancel database queries (e.g. pathological searches) that have run longer than this.
+    MAX_QUERY_SECONDS = 300
+    QUERY_WATCHDOG_INTERVAL_SECONDS = 60
+
     def run(self, sleep_time):
         logger.info('Bundle manager running!')
+        last_watchdog = 0.0
         while not self._is_exiting():
             try:
                 self._run_iteration()
             except Exception:
                 traceback.print_exc()
+
+            if time.time() - last_watchdog > self.QUERY_WATCHDOG_INTERVAL_SECONDS:
+                last_watchdog = time.time()
+                try:
+                    self._model.kill_long_running_queries(self.MAX_QUERY_SECONDS)
+                except Exception:
+                    traceback.print_exc()
 
             time.sleep(sleep_time)
 

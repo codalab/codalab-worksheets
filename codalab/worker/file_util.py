@@ -17,6 +17,7 @@ from codalab.worker.tar_file_stream import TarFileStream
 from apache_beam.io.filesystem import CompressionTypes
 from apache_beam.io.filesystems import FileSystems
 import tempfile
+import time
 
 # from ratarmountcore import SQLiteIndexedTar, FileInfo
 from ratarmountcore import FileInfo
@@ -206,15 +207,24 @@ class OpenIndexedArchiveFile(object):
     def __init__(self, path: str):
         self.f = FileSystems.open(path, compression_type=CompressionTypes.UNCOMPRESSED)
         self.path = path
-        with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as index_fileobj:
-            self.index_file_name = index_fileobj.name
-            shutil.copyfileobj(
-                FileSystems.open(
+        self.index_file_name = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as index_fileobj:
+                self.index_file_name = index_fileobj.name
+                with FileSystems.open(
                     parse_linked_bundle_url(self.path).index_path,
                     compression_type=CompressionTypes.UNCOMPRESSED,
-                ),
-                index_fileobj,
-            )
+                ) as index_source:
+                    shutil.copyfileobj(index_source, index_fileobj)
+        except BaseException:
+            # __exit__ is never called if __init__ raises (e.g. the request was cancelled or the index
+            # could not be read), so don't leave a copy of the (possibly >1GB) index in /tmp.
+            self.__exit__(None, None, None)
+            try:
+                self.f.close()
+            except Exception:
+                pass
+            raise
 
     def __enter__(self) -> SQLiteIndexedTar:
         try:
@@ -231,7 +241,37 @@ class OpenIndexedArchiveFile(object):
             raise
 
     def __exit__(self, type, value, traceback):
-        os.remove(self.index_file_name)
+        if self.index_file_name is not None:
+            try:
+                os.remove(self.index_file_name)
+            except FileNotFoundError:
+                pass
+
+
+def remove_stale_temp_files(max_age_seconds=3600, directory=None, now=None):
+    """Deletes leftover temporary files (e.g. copies of archive indexes) in `directory` (default: the system
+    temp dir) that were last modified more than max_age_seconds ago. These are left behind when a worker
+    process is killed in the middle of a request, and each can be over a gigabyte.
+    Returns the number of bytes freed."""
+    directory = directory or tempfile.gettempdir()
+    now = time.time() if now is None else now
+    freed = 0
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return 0
+    for name in names:
+        if not name.startswith('tmp'):
+            continue
+        path = os.path.join(directory, name)
+        try:
+            st = os.lstat(path)
+            if stat.S_ISREG(st.st_mode) and now - st.st_mtime > max_age_seconds:
+                os.remove(path)
+                freed += st.st_size
+        except OSError:
+            continue
+    return freed
 
 
 class OpenFile(object):

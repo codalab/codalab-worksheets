@@ -35,6 +35,7 @@ from codalab.server.authenticated_plugin import PublicUserPlugin, UserVerifiedPl
 from codalab.server.cookie import CookieAuthenticationPlugin
 from codalab.server.json_api_plugin import JsonApiPlugin
 from codalab.server.oauth2_provider import oauth2_provider
+from codalab.worker.file_util import remove_stale_temp_files
 
 # Don't remove the following imports, as they are used to route the rest service
 import codalab.rest.account
@@ -238,6 +239,30 @@ MALLOC_TRIM_INTERVAL_SECONDS = 30
 _last_malloc_trim = 0.0
 
 
+# Temp files orphaned by killed workers (see file_util.remove_stale_temp_files) are swept periodically.
+TEMP_SWEEP_INTERVAL_SECONDS = 600
+_last_temp_sweep = 0.0
+
+
+def sweep_stale_temp_files(now=None):
+    """Deletes stale orphaned temp files, at most once per TEMP_SWEEP_INTERVAL_SECONDS per process."""
+    global _last_temp_sweep
+    now = time.monotonic() if now is None else now
+    if now - _last_temp_sweep < TEMP_SWEEP_INTERVAL_SECONDS:
+        return False
+    _last_temp_sweep = now
+    try:
+        remove_stale_temp_files()
+    except Exception:
+        logging.exception('Failed to sweep stale temp files')
+    return True
+
+
+def after_request():
+    release_free_memory()
+    sweep_stale_temp_files()
+
+
 def release_free_memory(now=None):
     """Returns freed heap memory to the OS (glibc only; a no-op elsewhere). Rate limited to once per
     MALLOC_TRIM_INTERVAL_SECONDS per process. Returns True if a trim was performed."""
@@ -277,7 +302,7 @@ def create_rest_app(manager=CodaLabManager()):
 
     root_app = Bottle()
     root_app.mount('/rest', default_app())
-    root_app.add_hook('after_request', release_free_memory)
+    root_app.add_hook('after_request', after_request)
 
     # Look for templates in codalab-worksheets/views
     bottle.TEMPLATE_PATH = [

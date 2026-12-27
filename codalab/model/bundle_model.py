@@ -68,6 +68,10 @@ logger = logging.getLogger(__name__)
 
 SEARCH_KEYWORD_REGEX = re.compile('^([\.\w/]*)=(.*)$')
 SEARCH_RESULTS_LIMIT = 10
+# Every bare / metadata keyword adds a self-join of bundle_metadata (millions of rows) with LIKE '%...%'
+# conditions that can't use an index, so the cost grows exponentially with the number of keywords.
+# A search with 14 such keywords ran for 8 days on prod.
+MAX_SEARCH_JOINS = 8
 EDU_USER_REGEXES = re.compile('@[\w\.-]+\.(edu|edu\.[a-z]{2}|ac\.[a-z]{2})$')
 
 
@@ -373,6 +377,34 @@ class BundleModel(object):
             depth -= 1
         return visited
 
+    def kill_long_running_queries(self, max_seconds):
+        """
+        Cancels SELECT statements issued by this database user that have been running for more than
+        max_seconds. MySQL keeps executing a query after the client that issued it has gone away, and
+        MySQL 5.5 has no per-statement timeout, so one pathological search can burn a CPU for days.
+        Only the statement is cancelled (KILL QUERY); the connection stays usable.
+        Returns the list of ids of the cancelled queries. Does nothing on non-MySQL databases.
+        """
+        if self.engine.dialect.name != 'mysql':
+            return []
+        killed = []
+        with self.engine.begin() as conn:
+            rows = conn.execute(
+                "SELECT id FROM information_schema.processlist "
+                "WHERE command = 'Query' AND time > %s AND info LIKE 'SELECT%%' "
+                "AND id <> CONNECTION_ID() AND user = SUBSTRING_INDEX(USER(), '@', 1)",
+                (int(max_seconds),),
+            ).fetchall()
+            for (query_id,) in rows:
+                try:
+                    conn.execute('KILL QUERY %d' % int(query_id))
+                    killed.append(int(query_id))
+                except Exception:
+                    logger.warning('Could not kill query %s', query_id, exc_info=True)
+        if killed:
+            logger.warning('Cancelled %d queries running for more than %ds', len(killed), max_seconds)
+        return killed
+
     def search_bundles(self, user_id, keywords):
         """
         Returns a bundle search result dict where:
@@ -466,6 +498,8 @@ class BundleModel(object):
         for keyword in keywords:
             conjunct = None  # Conjunct to add to final where_clause.
 
+            if not keyword.strip():
+                continue  # An empty keyword would match everything, but still costs a join.
             keyword = keyword.replace('.*', '%')
             # Sugar
             if keyword == '.mine':
@@ -637,6 +671,12 @@ class BundleModel(object):
 
             if conjunct is not None:
                 where_clause_conjuncts.append(conjunct)
+
+        if len(joins) > MAX_SEARCH_JOINS:
+            raise UsageError(
+                'Search has too many terms (%d); please use at most %d.'
+                % (len(joins), MAX_SEARCH_JOINS)
+            )
 
         where_clause = and_(*where_clause_conjuncts)
 
