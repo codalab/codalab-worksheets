@@ -1,6 +1,6 @@
 # REST API Reference
 
-_version 1.7.7_
+_version 1.7.8_
 
 This reference and the REST API itself is still under heavy development and is
 subject to change at any time. Feedback through our GitHub issues is appreciated!

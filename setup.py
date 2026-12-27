@@ -7,7 +7,7 @@ import sys
 
 
 # should match codalab/common.py#CODALAB_VERSION
-CODALAB_VERSION = "1.7.7"
+CODALAB_VERSION = "1.7.8"
 
 
 class Install(install):
